@@ -1,6 +1,7 @@
 
 using UnityEngine;
 using UnityEngine.InputSystem;
+using static GameStateManager;
 
 [RequireComponent(typeof(CharacterController))]
 public class PlayerMovement : MonoBehaviour
@@ -49,12 +50,37 @@ public class PlayerMovement : MonoBehaviour
 
         moveInput = InputSystem.actions.FindAction("Move");
 
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        HandleGameStateChanged(GameStateManager.Instance.CurrentState);
+    }
+    private void OnEnable()
+    {
+        if (GameStateManager.Instance != null)
+        {
+            GameStateManager.Instance.OnGameStateChanged += HandleGameStateChanged;
+        }
+    }
+    private void OnDisable()
+    {
+        if (GameStateManager.Instance != null)
+        {
+            GameStateManager.Instance.OnGameStateChanged -= HandleGameStateChanged;
+        }
+    }
+
+    private void HandleGameStateChanged(GameState state)
+    {
+        bool isPlaying = state == GameState.Playing;
+
+        Cursor.lockState = isPlaying ? CursorLockMode.Locked : CursorLockMode.None;
+
+        Cursor.visible = !isPlaying;
     }
 
     private void Update()
     {
+        if (GameStateManager.Instance.CurrentState != GameState.Playing)
+            return;
+
         Vector2 moveVector = moveInput.ReadValue<Vector2>();
 
         HandleMovement(moveVector);
@@ -77,14 +103,20 @@ public class PlayerMovement : MonoBehaviour
 
         moveDirection.y = oldY;
 
-        if (!characterController.isGrounded)
+        if (characterController.isGrounded && moveDirection.y < 0f)
+        {
+            moveDirection.y = -2f;
+        }
+        else
+        {
             moveDirection.y -= gravity * Time.deltaTime;
+        }
 
         if (knockbackTimer > 0f)
         {
             knockbackTimer -= Time.deltaTime;
 
-            knockbackVelocity = knockbackVelocity *= Mathf.Exp(-knockbackDamping * Time.deltaTime);
+            knockbackVelocity *= Mathf.Exp(-knockbackDamping * Time.deltaTime);
         }
         else
         {

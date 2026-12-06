@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using static GameStateManager;
 
 public class StressBar : MonoBehaviour
 {
@@ -18,6 +19,8 @@ public class StressBar : MonoBehaviour
     }
     private void Update()
     {
+        if (GameStateManager.Instance.CurrentState != GameState.Playing)
+            return;
         if (isMaxStress == false)
         {
             currentStress -= Time.deltaTime * stressMult;
@@ -37,6 +40,6 @@ public class StressBar : MonoBehaviour
 
     public void GetCurrentFill()
     {
-        fill.fillAmount = currentStress;
+        fill.fillAmount = currentStress / maxStress;
     }
 }

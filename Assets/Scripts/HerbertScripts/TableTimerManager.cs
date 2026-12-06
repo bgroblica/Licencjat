@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using static GameStateManager;
 
 public class TableTimerManager : MonoBehaviour
 {
@@ -20,12 +21,33 @@ public class TableTimerManager : MonoBehaviour
 
     private bool isDecreasing = true;
 
-    private void Start()
+    private bool hasStarted;
+
+    private void OnEnable()
     {
-        StartCoroutine(TimerRoutine());
-        ChooseInitialTables();
+        if (GameStateManager.Instance != null)
+        {
+            GameStateManager.Instance.OnGameStateChanged += HandleGameStateChanged;
+        }
+    }
+    private void OnDisable()
+    {
+        if (GameStateManager.Instance != null)
+        {
+            GameStateManager.Instance.OnGameStateChanged -= HandleGameStateChanged;
+        }
     }
 
+    private void HandleGameStateChanged(GameState state)
+    {
+        if (state != GameState.Playing || hasStarted)
+            return;
+
+        hasStarted = true;
+
+        ChooseInitialTables();
+        StartCoroutine(TimerRoutine());
+    }
     IEnumerator TimerRoutine()
     {
         while (true)
