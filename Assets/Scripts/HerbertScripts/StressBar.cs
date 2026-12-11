@@ -1,9 +1,10 @@
 using UnityEngine;
 using UnityEngine.UI;
+using static GameStateManager;
 
 public class StressBar : MonoBehaviour
 {
-    [SerializeField] private float stressMult = 0.005f;
+    [SerializeField] private float stressMult = 0.00333f;
     [SerializeField] private float currentStress;
     [SerializeField] private float maxStress = 1f;
 
@@ -18,6 +19,8 @@ public class StressBar : MonoBehaviour
     }
     private void Update()
     {
+        if (GameStateManager.Instance.CurrentState != GameState.Playing)
+            return;
         if (isMaxStress == false)
         {
             currentStress -= Time.deltaTime * stressMult;
@@ -31,11 +34,12 @@ public class StressBar : MonoBehaviour
     }
     public void AddStress(float stressToAdd)
     {
-        currentStress -= stressToAdd * stressMult;
+        currentStress -= stressToAdd;
+        Debug.Log($"Added stress: {stressToAdd}");
     }
 
     public void GetCurrentFill()
     {
-        fill.fillAmount = currentStress;
+        fill.fillAmount = currentStress / maxStress;
     }
 }
