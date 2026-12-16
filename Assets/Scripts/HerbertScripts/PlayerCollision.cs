@@ -15,6 +15,7 @@ public class PlayerCollision : MonoBehaviour
     [Header("References")]
     [SerializeField] private StressBar stressBar;
     [SerializeField] private PlayerMovement playerMovement;
+    [SerializeField] private Animator animator;
 
     private float lastCollisionTime = -Mathf.Infinity;
 
@@ -55,6 +56,8 @@ public class PlayerCollision : MonoBehaviour
         {
             playerMovement.ApplyKnockback(direction, knockbackForce);
         }
+
+        animator.SetTrigger("Crashed");
 
         Debug.Log("Player hit by: " + other.name);
     }

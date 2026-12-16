@@ -7,6 +7,8 @@ public class DishHolder : MonoBehaviour
     [SerializeField] private GameObject foodMeatVis;
     [SerializeField] private GameObject foodShrimpVis;
 
+    [Header("References")]
+    [SerializeField] private Animator animator;
     public foodType dishTypeInHand{ get; private set;}
 
     private void Awake()
@@ -23,12 +25,16 @@ public class DishHolder : MonoBehaviour
     }
     public void PickUp(foodType type)
     {
+        animator.SetBool("HasFood", true);
+
         dishTypeInHand = type;
         UpdateVisual();
     }
 
     public void PutDown()
     {
+        animator.SetBool("HasFood", false);
+
         dishTypeInHand = foodType.nothing;
         UpdateVisual();
     }
