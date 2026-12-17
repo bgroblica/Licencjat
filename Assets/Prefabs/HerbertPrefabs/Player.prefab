@@ -296,6 +296,55 @@ Transform:
   m_Children: []
   m_Father: {fileID: 3285971965311824786}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1206972082587537986
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9211584382982000381}
+  - component: {fileID: 1183353493958416290}
+  m_Layer: 3
+  m_Name: CameraShake
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9211584382982000381
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1206972082587537986}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1382519118292730745}
+  m_Father: {fileID: 4076710864337511499}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1183353493958416290
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1206972082587537986}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27cb6e6d2baa04843bf9f176cb6e504a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CameraEffects
+  knockbackAngle: 5
+  knockbackSpeed: 12
+  recoverySpeed: 5
+  player: {fileID: 8567986264207872484}
 --- !u!1 &1210167765123911045
 GameObject:
   m_ObjectHideFlags: 0
@@ -545,11 +594,11 @@ Transform:
   m_GameObject: {fileID: 2677773198711199463}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.8, z: 0.4}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 8567986264207872484}
+  m_Father: {fileID: 9211584382982000381}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!20 &4802138220726268121
 Camera:
@@ -825,6 +874,38 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!1 &3375126709822145431
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4076710864337511499}
+  m_Layer: 3
+  m_Name: CameraPivot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4076710864337511499
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3375126709822145431}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1.8, z: 0.4}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 9211584382982000381}
+  m_Father: {fileID: 8567986264207872484}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3537952354148913578
 GameObject:
   m_ObjectHideFlags: 0
@@ -1678,7 +1759,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7050052067569297770}
-  - {fileID: 1382519118292730745}
+  - {fileID: 4076710864337511499}
   - {fileID: 2800905331424860612}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -1725,9 +1806,7 @@ MonoBehaviour:
   lookAngleLimit: 90
   knockbackDuration: 50
   knockbackDamping: 8
-  cameraKnockbackAngle: 60
-  cameraKnockbackSpeed: 20
-  cameraRecoverySpeed: 10
+  cameraPivot: {fileID: 4076710864337511499}
 --- !u!114 &4757029916053247400
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1761,6 +1840,7 @@ MonoBehaviour:
   collisionCooldown: 0.65
   stressBar: {fileID: 0}
   playerMovement: {fileID: 2235690401041918719}
+  cameraEffects: {fileID: 1183353493958416290}
   animator: {fileID: 8088179451334902718}
 --- !u!114 &438719566641158961
 MonoBehaviour:

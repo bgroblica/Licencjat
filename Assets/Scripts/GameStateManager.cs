@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.InputSystem.LowLevel;
 
 [DefaultExecutionOrder(-100)]
 public class GameStateManager : MonoBehaviour
@@ -41,6 +42,8 @@ public class GameStateManager : MonoBehaviour
     }
     public void ChangeGameState(GameState state)
     {
+        Debug.Log($"GameState: {CurrentState} -> {state}");
+
         if (CurrentState == state)
             return;
 

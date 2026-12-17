@@ -16,7 +16,7 @@ public class DishHolder : MonoBehaviour
 
     public bool HasFood => dishTypeInHand != foodType.nothing;
 
-    public event Action<foodType> OnDishPickedUp;
+    public event Action OnDishPickedUp;
     public event Action OnDishPutDown;
 
     private void Awake()
@@ -49,7 +49,7 @@ public class DishHolder : MonoBehaviour
 
         UpdateVisual();
 
-        OnDishPickedUp?.Invoke(type);
+        OnDishPickedUp?.Invoke();
     }
 
     public void PutDown()

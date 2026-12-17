@@ -1,5 +1,6 @@
-
+using System;
 using UnityEngine;
+using static GameStateManager;
 
 public class PlayerCollision : MonoBehaviour
 {
@@ -15,16 +16,72 @@ public class PlayerCollision : MonoBehaviour
     [Header("References")]
     [SerializeField] private StressBar stressBar;
     [SerializeField] private PlayerMovement playerMovement;
+    [SerializeField] private CameraEffects cameraEffects;
     [SerializeField] private Animator animator;
 
     private float lastCollisionTime = -Mathf.Infinity;
 
+    private bool tutorialAllowed;
+
+    private bool canCollide;
+
+    public event Action OnPlayerCollided;
+
+
+    private void OnEnable()
+    {
+        if (GameStateManager.Instance != null)
+        {
+            GameStateManager.Instance.OnGameStateChanged
+                += GameStateChanged;
+        }
+
+        RefreshColPermission();
+    }
+
+    private void OnDisable()
+    {
+        if (GameStateManager.Instance != null)
+        {
+            GameStateManager.Instance.OnGameStateChanged
+                -= GameStateChanged;
+        }
+    }
+
+    private void GameStateChanged(GameState state)
+    {
+        RefreshColPermission();
+    }
+    public void SetTutorialCollision(bool allowed)
+    {
+        tutorialAllowed = allowed;
+
+        RefreshColPermission();
+    }
+
+    private void Start()
+    {
+        RefreshColPermission();
+    }
+    private void RefreshColPermission()
+    {
+        var manager = GameStateManager.Instance;
+
+        canCollide = manager != null && (manager.CurrentState == GameState.Playing || (manager.CurrentState == GameState.Tutorial && tutorialAllowed));
+    }
+
     private void OnTriggerEnter(Collider other)
     {
+        if (!canCollide)
+            return;
+
         if (!other.CompareTag("Obstacle"))
             return;
 
         if (Time.time < lastCollisionTime + collisionCooldown)
+            return;
+
+        if (playerMovement == null || !playerMovement.CanMove)
             return;
 
         lastCollisionTime = Time.time;
@@ -52,13 +109,14 @@ public class PlayerCollision : MonoBehaviour
 
         direction.Normalize();
 
-        if (playerMovement != null)
-        {
-            playerMovement.ApplyKnockback(direction, knockbackForce);
-        }
+        playerMovement.ApplyKnockback(direction, knockbackForce);
+
+        cameraEffects.ApplyKnockback(direction);
 
         animator.SetTrigger("Crashed");
 
         Debug.Log("Player hit by: " + other.name);
+
+        OnPlayerCollided?.Invoke();
     }
 }

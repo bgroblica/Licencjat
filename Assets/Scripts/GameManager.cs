@@ -1,4 +1,4 @@
-using System.Runtime.ConstrainedExecution;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using static GameStateManager;
@@ -7,16 +7,20 @@ public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
 
+    [Header("Scenes")]
     [SerializeField] private string menuScene;
     [SerializeField] private string herbertScene;
     [SerializeField] private string mildredScene;
     [SerializeField] private string raymondScene;
 
-    [SerializeField] private GameObject loadingPanel;
+    [Header("Loading Screen")]
+    [SerializeField] private LoadingScreenManager loadingScreen;
+    [SerializeField] private float minimumLoadingDuration = 2f;
 
     private GameState stateBeforePause;
-
     private TutorialManager currentTutorial;
+
+    private bool isLoading;
 
     private void Awake()
     {
@@ -27,37 +31,12 @@ public class GameManager : MonoBehaviour
         }
 
         Instance = this;
+
         DontDestroyOnLoad(gameObject);
     }
-    private void OnEnable()
-    {
-        if (Instance != this)
-            return;
-
-        SceneManager.sceneLoaded += OnSceneLoaded;
-
-        var manager = GameStateManager.Instance;
-
-        if (manager != null)
-        {
-            manager.OnGameStateChanged += HandleGameStateChanged;
-            HandleGameStateChanged(manager.CurrentState);
-        }
-    }
-
-    private void OnDisable()
-    {
-        SceneManager.sceneLoaded -= OnSceneLoaded;
-
-        if (GameStateManager.Instance != null)
-        {
-            GameStateManager.Instance.OnGameStateChanged -= HandleGameStateChanged;
-        }
-    }
-
-
 
     #region Public Scene Loaders
+
     public void StartGame(GameLevel level)
     {
         LoadLevel(level);
@@ -68,19 +47,13 @@ public class GameManager : MonoBehaviour
         LoadLevel(GameLevel.MenuLevel);
     }
 
-    private void HandleGameStateChanged(GameState state)
-    {
-        loadingPanel.SetActive(state == GameState.Loading);
-    }
-
     #endregion
-
 
     #region Scene Loading
 
     private void LoadLevel(GameLevel level)
     {
-        if (GameStateManager.Instance.CurrentState == GameState.Loading)
+        if (isLoading)
             return;
 
         string sceneName = level switch
@@ -92,45 +65,77 @@ public class GameManager : MonoBehaviour
             _ => null
         };
 
-        if (string.IsNullOrEmpty(sceneName) || !Application.CanStreamedLevelBeLoaded(sceneName))
+        if (string.IsNullOrEmpty(sceneName) ||
+            !Application.CanStreamedLevelBeLoaded(sceneName))
         {
             Debug.LogError($"Cannot load scene for level: {level}");
             return;
         }
 
+        if (loadingScreen == null)
+        {
+            Debug.LogError("LoadingScreen is not assigned!");
+            return;
+        }
+
+        StartCoroutine(LoadSceneRoutine(sceneName, level));
+    }
+
+    private IEnumerator LoadSceneRoutine( string sceneName, GameLevel level)
+    {
+        isLoading = true;
+
+        ClearTutorialSubscription();
+
         Time.timeScale = 1f;
 
         GameStateManager.Instance.ChangeGameState(GameState.Loading);
 
-        SceneManager.LoadSceneAsync(sceneName);
-    }
-    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-    {
-        var manager = GameStateManager.Instance;
+        yield return loadingScreen.FadeToBlack();
 
-        switch (scene.name)
+        yield return loadingScreen.ShowLoadingScreen();
+
+        float loadingStartTime = Time.realtimeSinceStartup;
+
+        AsyncOperation operation = SceneManager.LoadSceneAsync(sceneName);
+
+        while (!operation.isDone)
         {
-            case var name when name == menuScene:
-                manager.ChangeGameLevel(GameLevel.MenuLevel);
-                manager.ChangeGameState(GameState.Menu);
-                break;
+            yield return null;
+        }
 
-            case var name when name == herbertScene:
-                manager.ChangeGameLevel(GameLevel.Herbert);
-                InitializeGameplay();
-                break;
+        float elapsedTime = Time.realtimeSinceStartup - loadingStartTime;
 
-            case var name when name == mildredScene:
-                manager.ChangeGameLevel(GameLevel.Mildred);
-                InitializeGameplay();
-                break;
+        float remainingTime = minimumLoadingDuration - elapsedTime;
 
-            case var name when name == raymondScene:
-                manager.ChangeGameLevel(GameLevel.Raymond);
-                InitializeGameplay();
-                break;
+        if (remainingTime > 0f)
+        {
+            yield return new WaitForSecondsRealtime(
+                remainingTime);
+        }
+
+        GameStateManager.Instance.ChangeGameLevel(level);
+
+        yield return loadingScreen.HideLoadingScreen();
+
+        yield return loadingScreen.FadeFromBlack();
+
+        isLoading = false;
+
+        if (level == GameLevel.MenuLevel)
+        {
+            GameStateManager.Instance.ChangeGameState(
+                GameState.Menu);
+        }
+        else
+        {
+            InitializeGameplay();
         }
     }
+
+    #endregion
+
+    #region Gameplay and Tutorial
 
     private void InitializeGameplay()
     {
@@ -138,13 +143,17 @@ public class GameManager : MonoBehaviour
 
         if (currentTutorial == null)
         {
-            GameStateManager.Instance.ChangeGameState(GameState.Playing);
+            GameStateManager.Instance.ChangeGameState(
+                GameState.Playing);
+
             return;
         }
 
-        currentTutorial.OnTutorialCompleted += HandleTutorialCompleted;
+        currentTutorial.OnTutorialCompleted +=
+            HandleTutorialCompleted;
 
-        GameStateManager.Instance.ChangeGameState(GameState.Tutorial);
+        GameStateManager.Instance.ChangeGameState(
+            GameState.Tutorial);
 
         currentTutorial.StartTutorial();
     }
@@ -153,13 +162,16 @@ public class GameManager : MonoBehaviour
     {
         ClearTutorialSubscription();
 
-        GameStateManager.Instance.ChangeGameState(GameState.Playing);
+        GameStateManager.Instance.ChangeGameState(
+            GameState.Playing);
     }
+
     private void ClearTutorialSubscription()
     {
         if (currentTutorial != null)
         {
-            currentTutorial.OnTutorialCompleted -= HandleTutorialCompleted;
+            currentTutorial.OnTutorialCompleted -=
+                HandleTutorialCompleted;
         }
 
         currentTutorial = null;
@@ -167,39 +179,42 @@ public class GameManager : MonoBehaviour
 
     #endregion
 
-
     #region Pausing and Resuming Game
 
     public void PauseGame()
     {
         var manager = GameStateManager.Instance;
 
-        if (manager == null)
+        if (manager == null || isLoading)
             return;
 
-        if (manager.CurrentState != GameState.Playing && manager.CurrentState != GameState.Tutorial)
+        if (manager.CurrentState != GameState.Playing &&
+            manager.CurrentState != GameState.Tutorial)
             return;
 
         stateBeforePause = manager.CurrentState;
 
         Time.timeScale = 0f;
+
         manager.ChangeGameState(GameState.Paused);
     }
+
     public void ResumeGame()
     {
         var manager = GameStateManager.Instance;
 
-        if (manager == null || manager.CurrentState != GameState.Paused)
+        if (manager == null ||
+            manager.CurrentState != GameState.Paused)
             return;
 
         Time.timeScale = 1f;
+
         manager.ChangeGameState(stateBeforePause);
     }
 
     #endregion
 
-
-    #region Quiting and Instance destroy
+    #region Quitting and Cleanup
 
     public void QuitGame()
     {
@@ -208,8 +223,12 @@ public class GameManager : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (Instance == this)
-            Instance = null;
+        if (Instance != this)
+            return;
+
+        ClearTutorialSubscription();
+
+        Instance = null;
     }
 
     #endregion

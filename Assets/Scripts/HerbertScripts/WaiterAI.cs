@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.AI;
 using static GameStateManager;
 
+[RequireComponent(typeof(NavMeshAgent))]
 public class WaiterAI : MonoBehaviour
 {
     [SerializeField] private float minWaitTime = 1f;
@@ -11,44 +12,70 @@ public class WaiterAI : MonoBehaviour
     private Table[] tables;
 
     private float timer;
-
     private float waitingTimer;
 
     private bool hasStartedMoving;
+    private bool tutorialAllowsMovement;
 
-    private void Start()
-    {
-        HandleGameStateChanged(GameStateManager.Instance.CurrentState);
-    }
+    public bool CanMove { get; private set; }
+
     private void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
+
         tables = FindObjectsByType<Table>(FindObjectsSortMode.None);
+    }
+
+    private void Start()
+    {
+        RefreshMovementPermission();
     }
 
     private void OnEnable()
     {
         if (GameStateManager.Instance != null)
         {
-            GameStateManager.Instance.OnGameStateChanged += HandleGameStateChanged;
+            GameStateManager.Instance.OnGameStateChanged += GameStateChanged;
         }
     }
+
     private void OnDisable()
     {
         if (GameStateManager.Instance != null)
         {
-            GameStateManager.Instance.OnGameStateChanged -= HandleGameStateChanged;
+            GameStateManager.Instance.OnGameStateChanged -= GameStateChanged;
         }
+
+        CanMove = false;
+
+        if (agent != null && agent.isOnNavMesh)
+            agent.isStopped = true;
     }
 
-    private void HandleGameStateChanged(GameState state)
+    private void GameStateChanged(GameState state)
     {
+        RefreshMovementPermission();
+    }
+
+    public void SetTutorialMovement(bool allowed)
+    {
+        tutorialAllowsMovement = allowed;
+
+        RefreshMovementPermission();
+    }
+
+    private void RefreshMovementPermission()
+    {
+        var manager = GameStateManager.Instance;
+
+        CanMove = manager != null && (manager.CurrentState == GameState.Playing || (manager.CurrentState == GameState.Tutorial && tutorialAllowsMovement));
+
         if (!agent.isOnNavMesh)
             return;
 
-        agent.isStopped = state != GameState.Playing;
+        agent.isStopped = !CanMove;
 
-        if (state == GameState.Playing && !hasStartedMoving)
+        if (CanMove && !hasStartedMoving)
         {
             hasStartedMoving = true;
 
@@ -59,7 +86,7 @@ public class WaiterAI : MonoBehaviour
 
     private void Update()
     {
-        if (GameStateManager.Instance.CurrentState != GameState.Playing)
+        if (!CanMove || !agent.isOnNavMesh)
             return;
 
         if (!agent.pathPending && agent.remainingDistance <= agent.stoppingDistance)
@@ -69,6 +96,7 @@ public class WaiterAI : MonoBehaviour
             if (timer >= waitingTimer)
             {
                 timer = 0f;
+
                 ChooseDestination();
                 RandomTimer();
             }
@@ -85,7 +113,8 @@ public class WaiterAI : MonoBehaviour
         if (tables.Length == 0)
             return;
 
-        Table randomTable = tables[Random.Range(0, tables.Length)];
+        Table randomTable =
+            tables[Random.Range(0, tables.Length)];
 
         agent.SetDestination(randomTable.transform.position);
     }

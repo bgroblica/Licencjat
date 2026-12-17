@@ -56,7 +56,7 @@ public class DancingGuest : MonoBehaviour
 
         Vector3 targetPosition = startPosition + new Vector3(randomDirection.x, 0f, randomDirection.y);
 
-        movementTween = movementTween = transform.DOMove(targetPosition, moveDuration).SetEase(Ease.InOutSine).OnComplete(() => {idleTween = DOVirtual.DelayedCall(idleDuration, StartDancing, false).SetLink(gameObject);});
+        movementTween = transform.DOMove(targetPosition, moveDuration).SetEase(Ease.InOutSine).OnComplete(() => {idleTween = DOVirtual.DelayedCall(idleDuration, StartDancing, false).SetLink(gameObject);});
 
         rotationTween = transform.DORotate(new Vector3(0f, rotationAmount, 0f), rotationDuration).SetRelative().SetLoops(2, LoopType.Yoyo);
     }
