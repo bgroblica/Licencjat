@@ -1211,9 +1211,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   menuScene: MainMenu
-  herbertScene: Bartek
-  mildredScene: 
-  raymondScene: 
+  herbertTutorialScene: Bartek(Tutorial)
+  mildredTutorialScene: MildredTut
+  raymondTutorialScene: RaymondTut
+  herbertScene: HerbertScene
+  mildredScene: MildredScene
+  raymondScene: RaymondScene
   loadingScreen: {fileID: 1679756254}
   minimumLoadingDuration: 1
 --- !u!4 &593167134

@@ -11,6 +11,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Bartek(Tutorial).unity
     guid: 28b08fc7031b44e25b62a06d750635ae
+  - enabled: 1
+    path: Assets/Scenes/HerbertScene.unity
+    guid: d5b01d3093984ec4fbba4b893a9dc7da
   m_configObjects:
     com.unity.input.settings: {fileID: 11400000, guid: f8972624edbf2b545834d09e527c5d6f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 9cdcdf2432330a94683dc82fa2d6d642, type: 3}

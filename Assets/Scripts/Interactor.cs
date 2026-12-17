@@ -1,6 +1,6 @@
-using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using static GameStateManager;
 
 public class Interactor : MonoBehaviour
 {
@@ -8,6 +8,16 @@ public class Interactor : MonoBehaviour
     [SerializeField] private Vector3 rayCastOffset = new Vector3(0, 1f, 0);
 
     private InputAction interactInput;
+
+    public bool CanInteract
+    {
+        get
+        {
+            var manager = GameStateManager.Instance;
+
+            return manager != null && (manager.CurrentState == GameState.Playing || manager.CurrentState == GameState.Tutorial);
+        }
+    }
     private void Start()
     {
         interactInput = InputSystem.actions.FindAction("Interact");
@@ -15,14 +25,20 @@ public class Interactor : MonoBehaviour
 
     private void Update()
     {
-        if (interactInput.WasPressedThisFrame())
+        if (!CanInteract)
+            return;
+
+        if (interactInput == null)
+            return;
+
+        if (!interactInput.WasPressedThisFrame())
+            return;
+
+        if (DoInteractionTest(out IInteractable interactable))
         {
-            if(DoInteractionTest(out IInteractable interactable))
+            if (interactable.CanInteract())
             {
-                if (interactable.CanInteract())
-                {
-                    interactable.Interact(this);
-                }
+                interactable.Interact(this);
             }
         }
     }
