@@ -1,3 +1,5 @@
+
+using System;
 using UnityEngine;
 
 public class DishHolder : MonoBehaviour
@@ -7,29 +9,58 @@ public class DishHolder : MonoBehaviour
     [SerializeField] private GameObject foodMeatVis;
     [SerializeField] private GameObject foodShrimpVis;
 
-    public foodType dishTypeInHand{ get; private set;}
+    [Header("References")]
+    [SerializeField] private Animator animator;
+
+    public foodType dishTypeInHand { get; private set; }
+
+    public bool HasFood => dishTypeInHand != foodType.nothing;
+
+    public event Action OnDishPickedUp;
+    public event Action OnDishPutDown;
 
     private void Awake()
     {
         dishTypeInHand = foodType.nothing;
+
         UpdateVisual();
     }
 
     private void UpdateVisual()
     {
-        foodSoupVis.SetActive(dishTypeInHand == foodType.foodSoup);
-        foodMeatVis.SetActive(dishTypeInHand == foodType.foodMeat);
-        foodShrimpVis.SetActive(dishTypeInHand == foodType.foodShrimp);
+        foodSoupVis.SetActive( dishTypeInHand == foodType.foodSoup);
+
+        foodMeatVis.SetActive( dishTypeInHand == foodType.foodMeat);
+
+        foodShrimpVis.SetActive( dishTypeInHand == foodType.foodShrimp);
+
+        if (animator != null)
+        {
+            animator.SetBool("HasFood", HasFood);
+        }
     }
+
     public void PickUp(foodType type)
     {
+        if (type == foodType.nothing)
+            return;
+
         dishTypeInHand = type;
+
         UpdateVisual();
+
+        OnDishPickedUp?.Invoke();
     }
 
     public void PutDown()
     {
+        if (!HasFood)
+            return;
+
         dishTypeInHand = foodType.nothing;
+
         UpdateVisual();
+
+        OnDishPutDown?.Invoke();
     }
 }

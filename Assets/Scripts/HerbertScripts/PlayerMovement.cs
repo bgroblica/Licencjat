@@ -18,155 +18,157 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private float knockbackDuration = 0.2f;
     [SerializeField] private float knockbackDamping = 8f;
 
-    [Header("Camera Knockback")]
-    [SerializeField] private float cameraKnockbackAngle = 5f;
-    [SerializeField] private float cameraKnockbackSpeed = 12f;
-    [SerializeField] private float cameraRecoverySpeed = 5f;
+    [Header("References")]
+    [SerializeField] private Transform cameraPivot;
 
-    private Camera mainCamera;
     private CharacterController characterController;
-
     private InputAction moveInput;
 
-    private Vector3 moveDirection = Vector3.zero;
+    private float verticalVelocity;
     private Vector3 knockbackVelocity;
 
     private float lookAngle;
     private float knockbackTimer;
 
-    private float cameraRoll;
-    private float targetCameraRoll;
+    private bool tutorialAllowsMovement;
 
-    private float cameraPitch;
-    private float targetCameraPitch;
+    public bool CanMove { get; private set; }
 
-    private float cameraYaw;
-    private float targetCameraYaw;
-
-    private void Start()
+    private void Awake()
     {
-        mainCamera = GetComponentInChildren<Camera>();
         characterController = GetComponent<CharacterController>();
 
         moveInput = InputSystem.actions.FindAction("Move");
-
-        HandleGameStateChanged(GameStateManager.Instance.CurrentState);
     }
+
+    public void SetTutorialMovement(bool allowed)
+    {
+        tutorialAllowsMovement = allowed;
+
+        if (!allowed)
+        {
+            knockbackVelocity = Vector3.zero;
+            knockbackTimer = 0f;
+        }
+
+        RefreshMovementPermission();
+    }
+
+    private void Start()
+    {
+        RefreshMovementPermission();
+    }
+
     private void OnEnable()
     {
         if (GameStateManager.Instance != null)
         {
-            GameStateManager.Instance.OnGameStateChanged += HandleGameStateChanged;
+            GameStateManager.Instance.OnGameStateChanged += GameStateChanged;
         }
+
+        RefreshMovementPermission();
     }
+
     private void OnDisable()
     {
         if (GameStateManager.Instance != null)
         {
-            GameStateManager.Instance.OnGameStateChanged -= HandleGameStateChanged;
+            GameStateManager.Instance.OnGameStateChanged -= GameStateChanged;
         }
     }
 
-    private void HandleGameStateChanged(GameState state)
+    private void GameStateChanged(GameState state)
     {
-        bool isPlaying = state == GameState.Playing;
-
-        Cursor.lockState = isPlaying ? CursorLockMode.Locked : CursorLockMode.None;
-
-        Cursor.visible = !isPlaying;
+        RefreshMovementPermission();
     }
 
-    private void Update()
+    private void RefreshMovementPermission()
     {
-        if (GameStateManager.Instance.CurrentState != GameState.Playing)
-            return;
+        var manager = GameStateManager.Instance;
 
-        Vector2 moveVector = moveInput.ReadValue<Vector2>();
+        CanMove = manager != null && (manager.CurrentState == GameState.Playing || (manager.CurrentState == GameState.Tutorial && tutorialAllowsMovement));
 
-        HandleMovement(moveVector);
-
-        Vector2 mouseDelta = Mouse.current.delta.ReadValue();
-
-        HandleLooking(mouseDelta);
-        HandleCameraKnockback();
+        UpdateCursor();
     }
 
-    private void HandleMovement(Vector2 moveVector)
+    private void UpdateCursor()
     {
-        Vector3 forward = transform.forward;
-        Vector3 right = transform.right;
+        Cursor.lockState = CanMove ? CursorLockMode.Locked : CursorLockMode.None;
 
-        float oldY = moveDirection.y;
+        Cursor.visible = !CanMove;
+    }
 
-        moveDirection =
-            (forward * moveVector.y + right * moveVector.x) * walkSpeed;
-
-        moveDirection.y = oldY;
-
-        if (characterController.isGrounded && moveDirection.y < 0f)
-        {
-            moveDirection.y = -2f;
-        }
-        else
-        {
-            moveDirection.y -= gravity * Time.deltaTime;
-        }
-
+    private void UpdateKnockback()
+    {
         if (knockbackTimer > 0f)
         {
             knockbackTimer -= Time.deltaTime;
 
-            knockbackVelocity *= Mathf.Exp(-knockbackDamping * Time.deltaTime);
+            knockbackVelocity *= Mathf.Exp(
+                -knockbackDamping * Time.deltaTime);
         }
         else
         {
             knockbackVelocity = Vector3.zero;
         }
-
-        Vector3 finalMovement = moveDirection + knockbackVelocity;
-
-        characterController.Move(finalMovement * Time.deltaTime);
     }
 
-    private void HandleLooking(Vector2 mouseDelta)
+    private void Update()
     {
-        lookAngle += -mouseDelta.y * lookSensitivity;
+        if (!CanMove)
+            return;
+
+        Movement(moveInput.ReadValue<Vector2>());
+
+        if (Mouse.current != null)
+        {
+            Looking(Mouse.current.delta.ReadValue());
+        }
+    }
+
+    private void Movement(Vector2 moveVector)
+    {
+        moveVector = Vector2.ClampMagnitude(moveVector, 1f);
+
+        Vector3 movement = (transform.forward * moveVector.y + transform.right * moveVector.x) * walkSpeed;
+
+        if (characterController.isGrounded &&
+            verticalVelocity < 0f)
+        {
+            verticalVelocity = -2f;
+        }
+        else
+        {
+            verticalVelocity -= gravity * Time.deltaTime;
+        }
+
+        movement.y = verticalVelocity;
+
+        UpdateKnockback();
+
+        characterController.Move((movement + knockbackVelocity) * Time.deltaTime);
+    }
+
+    private void Looking(Vector2 mouseDelta)
+    {
+        lookAngle -= mouseDelta.y * lookSensitivity;
+
         lookAngle = Mathf.Clamp(lookAngle, -lookAngleLimit, lookAngleLimit);
 
-        transform.rotation *= Quaternion.Euler(0,mouseDelta.x * lookSensitivity,0);
-    }
+        transform.rotation *= Quaternion.Euler(0f, mouseDelta.x * lookSensitivity, 0f);
 
-    private void HandleCameraKnockback()
-    {
-        cameraRoll = Mathf.Lerp(cameraRoll, targetCameraRoll ,cameraKnockbackSpeed * Time.deltaTime);
-
-        cameraPitch = Mathf.Lerp(cameraPitch,targetCameraPitch, cameraKnockbackSpeed * Time.deltaTime);
-
-        cameraYaw = Mathf.Lerp(cameraYaw, targetCameraYaw, cameraKnockbackSpeed * Time.deltaTime);
-
-        targetCameraRoll = Mathf.Lerp(targetCameraRoll, 0f, cameraRecoverySpeed * Time.deltaTime);
-
-        targetCameraPitch = Mathf.Lerp(targetCameraPitch, 0f, cameraRecoverySpeed * Time.deltaTime);
-
-        targetCameraYaw = Mathf.Lerp(targetCameraYaw, 0f, cameraRecoverySpeed * Time.deltaTime);
-
-        mainCamera.transform.localRotation = Quaternion.Euler(lookAngle + cameraPitch, cameraYaw, cameraRoll);
+        cameraPivot.localRotation = Quaternion.Euler(lookAngle, 0f, 0f);
     }
 
     public void ApplyKnockback(Vector3 direction, float force)
     {
+        if (!CanMove)
+            return;
+
         direction.y = 0f;
         direction.Normalize();
 
         knockbackVelocity = direction * force;
         knockbackTimer = knockbackDuration;
-
-        Vector3 localDirection = transform.InverseTransformDirection(direction);
-
-        targetCameraRoll = -localDirection.x * cameraKnockbackAngle;
-
-        targetCameraPitch = -cameraKnockbackAngle;
-
-        targetCameraYaw = -localDirection.x * cameraKnockbackAngle * 0.5f;
     }
 }

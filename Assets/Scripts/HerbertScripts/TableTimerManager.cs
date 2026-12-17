@@ -45,7 +45,7 @@ public class TableTimerManager : MonoBehaviour
 
         hasStarted = true;
 
-        ChooseInitialTables();
+        ChooseInitialTables(tablesAtStart);
         StartCoroutine(TimerRoutine());
     }
     IEnumerator TimerRoutine()
@@ -75,7 +75,36 @@ public class TableTimerManager : MonoBehaviour
         }
     }
 
-    void AffectRandomTable()
+    private void AffectRandomTable()
+    {
+        List<Table> availableTables = GetAvailableTables();
+
+        if (availableTables.Count == 0)
+            return;
+
+        int randomIndex = Random.Range(0, availableTables.Count);
+
+        availableTables[randomIndex].ChooseDish();
+    }
+    public void ChooseInitialTables(int tablesAmount)
+    {
+        List<Table> availableTables = GetAvailableTables();
+
+        int count = Mathf.Min(tablesAmount, availableTables.Count);
+
+        for (int i = 0; i < count; i++)
+        {
+            int randomIndex = Random.Range(0, availableTables.Count);
+
+            Table selectedTable = availableTables[randomIndex];
+
+            selectedTable.ChooseDish();
+
+            availableTables.RemoveAt(randomIndex);
+        }
+    }
+
+    private List<Table> GetAvailableTables()
     {
         List<Table> availableTables = new List<Table>();
 
@@ -87,35 +116,6 @@ public class TableTimerManager : MonoBehaviour
             }
         }
 
-        if (availableTables.Count == 0)
-        {
-            Debug.Log("No available tables!");
-            return;
-        }
-
-        int randomIndex = Random.Range(0, availableTables.Count);
-
-        Table selectedTable = availableTables[randomIndex];
-
-        selectedTable.ChooseDish();
-    }
-    void ChooseInitialTables()
-    {
-        List<Table> availableTables = new List<Table>(tableList);
-    
-        availableTables.RemoveAll(table => table == null);
-    
-        int count = Mathf.Min(tablesAtStart, availableTables.Count);
-    
-        for (int i = 0; i < count; i++)
-        {
-            int randomIndex = Random.Range(0, availableTables.Count);
-    
-            Table selectedTable = availableTables[randomIndex];
-    
-            selectedTable.ChooseDish();
-    
-            availableTables.RemoveAt(randomIndex);
-        }
+        return availableTables;
     }
 }

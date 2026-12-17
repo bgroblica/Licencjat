@@ -9,7 +9,7 @@ EditorBuildSettings:
     path: Assets/Scenes/MainMenu.unity
     guid: e5c91b9135e2c3840b6132516bec8a94
   - enabled: 1
-    path: Assets/Scenes/Bartek.unity
+    path: Assets/Scenes/Bartek(Tutorial).unity
     guid: 28b08fc7031b44e25b62a06d750635ae
   m_configObjects:
     com.unity.input.settings: {fileID: 11400000, guid: f8972624edbf2b545834d09e527c5d6f, type: 2}
