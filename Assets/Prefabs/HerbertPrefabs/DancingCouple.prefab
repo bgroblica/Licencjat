@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 2023325944703937828}
   - component: {fileID: 6904834053379359032}
   - component: {fileID: 5078221480965780398}
-  m_Layer: 7
+  m_Layer: 0
   m_Name: CapsuleF
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -104,7 +104,7 @@ GameObject:
   - component: {fileID: 5685489797292118767}
   - component: {fileID: 8131628353221333155}
   - component: {fileID: 8342585861103155692}
-  m_Layer: 7
+  m_Layer: 0
   m_Name: DancingCouple
   m_TagString: Obstacle
   m_Icon: {fileID: 0}
@@ -228,11 +228,11 @@ NavMeshObstacle:
   m_Enabled: 1
   serializedVersion: 3
   m_Shape: 1
-  m_Extents: {x: 0.5, y: 0.5, z: 0.5}
+  m_Extents: {x: 1.375, y: 1.25, z: 0.5}
   m_MoveThreshold: 0.1
   m_Carve: 0
   m_CarveOnlyStationary: 1
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Center: {x: 0, y: 1, z: 0}
   m_TimeToStationary: 0.5
 --- !u!1 &7786197538622564767
 GameObject:
@@ -245,7 +245,7 @@ GameObject:
   - component: {fileID: 7050052067569297770}
   - component: {fileID: 3630350505085554126}
   - component: {fileID: 2216152714680976173}
-  m_Layer: 7
+  m_Layer: 0
   m_Name: CapsuleM
   m_TagString: Untagged
   m_Icon: {fileID: 0}

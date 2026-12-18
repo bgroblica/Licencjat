@@ -20,6 +20,7 @@ public class PlayerMovement : MonoBehaviour
 
     [Header("References")]
     [SerializeField] private Transform cameraPivot;
+    [SerializeField] private CameraMovement cameraMovement;
 
     private CharacterController characterController;
     private InputAction moveInput;
@@ -84,18 +85,33 @@ public class PlayerMovement : MonoBehaviour
 
     private void RefreshMovementPermission()
     {
+        bool couldMove = CanMove;
+
         var manager = GameStateManager.Instance;
 
         CanMove = manager != null && (manager.CurrentState == GameState.Playing || (manager.CurrentState == GameState.Tutorial && tutorialAllowsMovement));
+
+        if (CanMove && !couldMove)
+        {
+            SyncLookAngle();
+        }
+
+        if (!CanMove)
+        {
+            cameraMovement.SetMovement(CameraMovement.CameraMovementState.Idle);
+        }
 
         UpdateCursor();
     }
 
     private void UpdateCursor()
     {
-        Cursor.lockState = CanMove ? CursorLockMode.Locked : CursorLockMode.None;
+        bool isCutscene = GameStateManager.Instance != null && GameStateManager.Instance.CurrentState == GameState.Cutscene;
 
-        Cursor.visible = !CanMove;
+        bool lockCursor = CanMove || isCutscene;
+
+        Cursor.lockState = lockCursor ? CursorLockMode.Locked : CursorLockMode.None;
+        Cursor.visible = !lockCursor;
     }
 
     private void UpdateKnockback()
@@ -115,10 +131,11 @@ public class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
-        if (!CanMove)
-            return;
+        if (!CanMove) return;
 
         Movement(moveInput.ReadValue<Vector2>());
+
+        UpdateCameraMovement();
 
         if (Mouse.current != null)
         {
@@ -160,6 +177,23 @@ public class PlayerMovement : MonoBehaviour
         cameraPivot.localRotation = Quaternion.Euler(lookAngle, 0f, 0f);
     }
 
+    private void UpdateCameraMovement()
+    {
+        Vector3 velocity = characterController.velocity;
+        velocity.y = 0f;
+
+        float speed = velocity.magnitude;
+
+        if (speed > 0.1f)
+        {
+            cameraMovement.SetMovement(CameraMovement.CameraMovementState.Walking);
+        }
+        else
+        {
+            cameraMovement.SetMovement(CameraMovement.CameraMovementState.Idle);
+        }
+    }
+
     public void ApplyKnockback(Vector3 direction, float force)
     {
         if (!CanMove)
@@ -170,5 +204,12 @@ public class PlayerMovement : MonoBehaviour
 
         knockbackVelocity = direction * force;
         knockbackTimer = knockbackDuration;
+    }
+
+    public void SyncLookAngle()
+    {
+        lookAngle = Mathf.DeltaAngle(0f, cameraPivot.localEulerAngles.x);
+
+        lookAngle = Mathf.Clamp(lookAngle, -lookAngleLimit, lookAngleLimit);
     }
 }

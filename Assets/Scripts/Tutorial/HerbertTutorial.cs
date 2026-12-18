@@ -6,27 +6,33 @@ public class HerbertTutorial : TutorialBase
 {
     public enum HerbertStep
     {
+        Cutscene,
         Introduction,
         Movement,
         PickUpDish,
         PutDownDish,
+        StressBarExplanation,
         AvoidWaiters,
         Finished
     }
 
     [Header("References")]
+    [SerializeField] private CutsceneBase tutorialCutscene;
     [SerializeField] private TutorialUI tutorialUI;
     [SerializeField] private PlayerMovement playerMovement;
     [SerializeField] private DishHolder dishHolder;
     [SerializeField] private PlayerCollision playerCol;
     [SerializeField] private TableTimerManager tableManager;
+    [SerializeField] private GameObject stressBar;
     [SerializeField] private WaiterAI[] waiters;
 
     [Header("Settings")]
-    [SerializeField] private float requiredMoveDistance = 5f;
+    [SerializeField] private float requiredMoveDistance = 10f;
     [SerializeField] private float avoidWaitTime = 10f;
 
-     private float currentAvoidTime;
+    private Vector3 lastPlayerPosition;
+    private float totalDistanceWalked;
+    private float currentAvoidTime;
 
     [Header("Tutorial Texts")]
     [SerializeField, TextArea(3, 8)]
@@ -40,6 +46,9 @@ public class HerbertTutorial : TutorialBase
 
     [SerializeField, TextArea(3, 8)]
     private string putdownMessage;
+
+    [SerializeField, TextArea(3, 8)]
+    private string stressBarMessage;
 
     [SerializeField, TextArea(3, 8)]
     private string avoidMessage;
@@ -63,8 +72,6 @@ public class HerbertTutorial : TutorialBase
     [SerializeField, TextArea(2, 4)]
     private string finishedObjective;
 
-    private Vector3 movementStartPosition;
-
     protected override int StepCount => System.Enum.GetValues(typeof(HerbertStep)).Length;
 
     public HerbertStep CurrentStep => (HerbertStep)CurrentStepIndex;
@@ -74,15 +81,28 @@ public class HerbertTutorial : TutorialBase
         Debug.Log($"Entering tutorial step: {(HerbertStep)step}");
         switch ((HerbertStep)step)
         {
-            case HerbertStep.Introduction:
+            case HerbertStep.Cutscene:
 
                 playerMovement.SetTutorialMovement(false);
                 playerCol.SetTutorialCollision(false);
 
+                SetWaiterMovement(false);
+
+                stressBar.SetActive(false);
+
+                tutorialUI.HideAll();
+
+                CutsceneManager.Instance.OnCutsceneCompleted  += CutsceneEnded;
+
+                CutsceneManager.Instance.PlayCutscene(tutorialCutscene);
+
+                break;
+
+            case HerbertStep.Introduction:
+
                 tutorialUI.ShowMessage(introductionMessage);
                 tutorialUI.ShowNextButton();
 
-                SetWaiterMovement(false);
 
                 tutorialUI.OnNextPressed += NextPressed;
 
@@ -92,10 +112,11 @@ public class HerbertTutorial : TutorialBase
 
                 playerMovement.SetTutorialMovement(true);
 
-                movementStartPosition = playerMovement.transform.position;
+                lastPlayerPosition = playerMovement.transform.position;
+                totalDistanceWalked = 0f;
 
                 tutorialUI.ShowMessage(movementMessage);
-                tutorialUI.ShowObjective(movementObjective);
+                UpdateMovementObjective();
                 tutorialUI.HideNextButton();
 
                 break;
@@ -120,8 +141,22 @@ public class HerbertTutorial : TutorialBase
 
                 break;
 
+            case HerbertStep.StressBarExplanation:
+
+                playerMovement.SetTutorialMovement(false);
+
+                stressBar.SetActive(true);
+
+                tutorialUI.ShowMessage(stressBarMessage);
+                tutorialUI.ShowNextButton();
+
+                tutorialUI.OnNextPressed += NextPressed;
+
+                break;
+
             case HerbertStep.AvoidWaiters:
 
+                playerMovement.SetTutorialMovement(true);
                 playerCol.SetTutorialCollision(true);
 
                 currentAvoidTime = avoidWaitTime;
@@ -153,6 +188,15 @@ public class HerbertTutorial : TutorialBase
     {
         switch ((HerbertStep)step)
         {
+            case HerbertStep.Cutscene:
+
+                if (CutsceneManager.Instance != null)
+                {
+                    CutsceneManager.Instance.OnCutsceneCompleted -= CutsceneEnded;
+                }
+
+                break;
+
             case HerbertStep.Introduction:
 
                 tutorialUI.OnNextPressed -= NextPressed;
@@ -168,6 +212,12 @@ public class HerbertTutorial : TutorialBase
             case HerbertStep.PutDownDish:
 
                 dishHolder.OnDishPutDown -= DishPutDown;
+
+                break;
+
+            case HerbertStep.StressBarExplanation:
+
+                tutorialUI.OnNextPressed -= NextPressed;
 
                 break;
 
@@ -212,19 +262,53 @@ public class HerbertTutorial : TutorialBase
 
     private void CheckMovementObjective()
     {
-        Vector3 difference = playerMovement.transform.position - movementStartPosition;
+        Vector3 currentPosition = playerMovement.transform.position;
+
+        Vector3 difference = currentPosition - lastPlayerPosition;
 
         difference.y = 0f;
 
-        if (difference.magnitude >= requiredMoveDistance)
+        totalDistanceWalked += difference.magnitude;
+
+        lastPlayerPosition = currentPosition;
+
+        UpdateMovementObjective();
+
+        if (totalDistanceWalked >= requiredMoveDistance)
         {
             NextStep();
         }
     }
 
+    private void UpdateMovementObjective()
+    {
+        float remainingDistance = Mathf.Max(
+            0f, requiredMoveDistance - totalDistanceWalked);
+
+        int remainingMeters = Mathf.CeilToInt(remainingDistance);
+
+        tutorialUI.ShowObjective(
+            string.Format(movementObjective, remainingMeters));
+    }
+
+    private void CutsceneEnded(CutsceneBase cutscene)
+    {
+        if (!IsActive)
+            return;
+
+        if (CurrentStep != HerbertStep.Cutscene)
+            return;
+
+        if (cutscene != tutorialCutscene)
+            return;
+
+        GameStateManager.Instance.ChangeGameState(GameState.Tutorial);
+
+        NextStep();
+    }
     private void NextPressed()
     {
-        if (IsStepActive(HerbertStep.Introduction) || IsStepActive(HerbertStep.Finished))
+        if (IsStepActive(HerbertStep.Introduction) || IsStepActive(HerbertStep.StressBarExplanation) || IsStepActive(HerbertStep.Finished))
         {
             NextStep();
         }

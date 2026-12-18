@@ -26,19 +26,17 @@ public class TrolleyDishSpawner : MonoBehaviour, IInteractable
 
     public bool CanInteract()
     {
-        return dishHolder != null;
+        return dishHolder != null && trolleyType != foodType.nothing && dishHolder.CanPickUp && dishHolder.dishTypeInHand != trolleyType;
     }
 
     public bool Interact(Interactor interactor)
     {
-        if (dishHolder == null)
-        {
+        if (!CanInteract())
             return false;
-        }
 
         dishHolder.PickUp(trolleyType);
 
-        Debug.Log($"Picked up {trolleyType} from {gameObject.name}");
+        Debug.Log($"Picking up {trolleyType} from {gameObject.name}");
 
         return true;
     }

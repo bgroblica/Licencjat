@@ -1,5 +1,5 @@
-
 using UnityEngine;
+using static GameStateManager;
 
 public class Table : MonoBehaviour, IInteractable
 {
@@ -27,11 +27,15 @@ public class Table : MonoBehaviour, IInteractable
 
     private float timeWaitingRemaining;
 
-    public bool isEating = false;
-    public bool IsEating => isEating;
+    private bool isEating;
+    private bool isWaiting;
+    private bool isReceivingDish;
 
-    private bool isWaiting = false;
+    public bool IsEating => isEating;
     public bool IsWaiting => isWaiting;
+    public bool IsReceivingDish => isReceivingDish;
+
+    public bool IsAvailable => !IsEating && !IsWaiting && !IsReceivingDish;
 
     private DishHolder dishHolder;
 
@@ -43,6 +47,16 @@ public class Table : MonoBehaviour, IInteractable
         foodType.foodMeat,
         foodType.foodShrimp
     };
+
+    private void OnDisable()
+    {
+        if (dishHolder != null)
+        {
+            dishHolder.OnDishReleased -= DishReleased;
+        }
+
+        isReceivingDish = false;
+    }
 
     private void Awake()
     {
@@ -57,6 +71,12 @@ public class Table : MonoBehaviour, IInteractable
 
     private void Update()
     {
+        if (GameStateManager.Instance == null)
+            return;
+
+        if (GameStateManager.Instance.CurrentState != GameState.Playing)
+            return;
+
         if (isEating)
         {
             timeToEatRemaining -= Time.deltaTime;
@@ -67,11 +87,11 @@ public class Table : MonoBehaviour, IInteractable
                 isEating = false;
 
                 foodOnTable = foodType.nothing;
+
                 UpdateVisual();
             }
         }
-
-        if (isWaiting)
+        else if (isWaiting)
         {
             timeWaitingRemaining -= Time.deltaTime;
 
@@ -87,22 +107,19 @@ public class Table : MonoBehaviour, IInteractable
 
     public bool CanInteract()
     {
-        return !isEating && isWaiting;
+        return dishHolder != null && dishHolder.CanPutDown && IsWaiting && !IsReceivingDish;
     }
 
     public bool Interact(Interactor interactor)
     {
+        if (!CanInteract())
+            return false;
+
         return DishCheck();
     }
 
     private bool DishCheck()
     {
-        if (dishHolder == null)
-        {
-            Debug.LogError("No DishHolder found!");
-            return false;
-        }
-
         if (dishHolder.dishTypeInHand != requiredFoodType)
         {
             WrongDish();
@@ -110,22 +127,32 @@ public class Table : MonoBehaviour, IInteractable
         }
 
         isWaiting = false;
-
-        foodType deliveredFood = dishHolder.dishTypeInHand;
+        isReceivingDish = true;
 
         tableIndicator.Hide();
 
+        dishHolder.OnDishReleased += DishReleased;
+
         dishHolder.PutDown();
 
+        return true;
+    }
+
+    private void DishReleased(foodType deliveredFood)
+    {
+        dishHolder.OnDishReleased -= DishReleased;
+
         foodOnTable = deliveredFood;
+
+        requiredFoodType = foodType.nothing;
 
         UpdateVisual();
 
         EatTimer();
 
-        Debug.Log("Correct dish delivered!");
+        isReceivingDish = false;
 
-        return true;
+        Debug.Log("Correct dish delivered!");
     }
 
     private void EatTimer()
@@ -136,10 +163,13 @@ public class Table : MonoBehaviour, IInteractable
 
     public void ChooseDish()
     {
+        if (!IsAvailable)
+            return;
+
         int randomIndex = Random.Range(0, possibleFoods.Length);
-    
+
         requiredFoodType = possibleFoods[randomIndex];
-    
+
         tableIndicator.Show(requiredFoodType);
 
         WaitTimer();
@@ -157,13 +187,19 @@ public class Table : MonoBehaviour, IInteractable
         tableIndicator.Hide();
         UpdateVisual();
 
-        stressBar.AddStress(noDishStress);
+        if (stressBar != null)
+            stressBar.AddStress(noDishStress);
         Debug.Log($"No Dish in: {this}");
     }
 
     private void WrongDish()
     {
-        stressBar.AddStress(wrongDishStress);
+        if (GameStateManager.Instance != null && GameStateManager.Instance.CurrentState == GameState.Playing)
+        {
+            if (stressBar != null)
+                stressBar.AddStress(wrongDishStress);
+        }
+
         Debug.Log("Wrong Dish");
     }
 

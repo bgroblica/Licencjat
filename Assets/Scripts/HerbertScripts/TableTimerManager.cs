@@ -110,7 +110,7 @@ public class TableTimerManager : MonoBehaviour
 
         foreach (Table table in tableList)
         {
-            if (table != null && !table.IsEating && !table.IsWaiting)
+            if (table != null && table.isActiveAndEnabled && table.IsAvailable)
             {
                 availableTables.Add(table);
             }

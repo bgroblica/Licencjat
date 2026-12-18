@@ -16,6 +16,7 @@ public class PlayerCollision : MonoBehaviour
     [Header("References")]
     [SerializeField] private StressBar stressBar;
     [SerializeField] private PlayerMovement playerMovement;
+    [SerializeField] private DishHolder dishHolder;
     [SerializeField] private CameraEffects cameraEffects;
     [SerializeField] private Animator animator;
 
@@ -111,12 +112,34 @@ public class PlayerCollision : MonoBehaviour
 
         playerMovement.ApplyKnockback(direction, knockbackForce);
 
-        cameraEffects.ApplyKnockback(direction);
+        if (cameraEffects != null)
+        {
+            cameraEffects.ApplyKnockback(direction);
+        }
 
-        animator.SetTrigger("Crashed");
+        PlayCrashAnimation();
 
         Debug.Log("Player hit by: " + other.name);
 
         OnPlayerCollided?.Invoke();
+    }
+
+    private void PlayCrashAnimation()
+    {
+        if (animator == null)
+            return;
+
+        if (dishHolder != null && dishHolder.IsBusy)
+            return;
+
+        AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
+
+        if (animator.IsInTransition(0))
+            return;
+
+        if (state.IsName("A_H_IdleNoFood") || state.IsName("A_H_IdleHoldingFood"))
+        {
+            animator.SetTrigger("Crashed");
+        }
     }
 }

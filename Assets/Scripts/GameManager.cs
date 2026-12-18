@@ -7,8 +7,15 @@ public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
 
-    [Header("Scenes")]
+    [Header("Menu Scene")]
     [SerializeField] private string menuScene;
+
+    [Header("Tutorial Scenes")]
+    [SerializeField] private string herbertTutorialScene;
+    [SerializeField] private string mildredTutorialScene;
+    [SerializeField] private string raymondTutorialScene;
+
+    [Header("Gameplay Scenes")]
     [SerializeField] private string herbertScene;
     [SerializeField] private string mildredScene;
     [SerializeField] private string raymondScene;
@@ -37,9 +44,9 @@ public class GameManager : MonoBehaviour
 
     #region Public Scene Loaders
 
-    public void StartGame(GameLevel level)
+    public void StartGame(GameLevel level, bool playTutorial = true)
     {
-        LoadLevel(level);
+        LoadLevel(level, playTutorial);
     }
 
     public void ReturnToMainMenu()
@@ -51,17 +58,21 @@ public class GameManager : MonoBehaviour
 
     #region Scene Loading
 
-    private void LoadLevel(GameLevel level)
+    private void LoadLevel(GameLevel level, bool loadTutorial = false)
     {
         if (isLoading)
             return;
 
         string sceneName = level switch
         {
-            GameLevel.Herbert => herbertScene,
-            GameLevel.Mildred => mildredScene,
-            GameLevel.Raymond => raymondScene,
+            GameLevel.Herbert => loadTutorial ? herbertTutorialScene : herbertScene,
+
+            GameLevel.Mildred => loadTutorial ? mildredTutorialScene : mildredScene,
+
+            GameLevel.Raymond => loadTutorial ? raymondTutorialScene : raymondScene,
+
             GameLevel.MenuLevel => menuScene,
+
             _ => null
         };
 
@@ -149,11 +160,9 @@ public class GameManager : MonoBehaviour
             return;
         }
 
-        currentTutorial.OnTutorialCompleted +=
-            HandleTutorialCompleted;
+        currentTutorial.OnTutorialCompleted += HandleTutorialCompleted;
 
-        GameStateManager.Instance.ChangeGameState(
-            GameState.Tutorial);
+        GameStateManager.Instance.ChangeGameState(GameState.Tutorial);
 
         currentTutorial.StartTutorial();
     }
@@ -162,16 +171,16 @@ public class GameManager : MonoBehaviour
     {
         ClearTutorialSubscription();
 
-        GameStateManager.Instance.ChangeGameState(
-            GameState.Playing);
+        GameLevel currentLevel = GameStateManager.Instance.CurrentLevel;
+
+        LoadLevel(currentLevel, false);
     }
 
     private void ClearTutorialSubscription()
     {
         if (currentTutorial != null)
         {
-            currentTutorial.OnTutorialCompleted -=
-                HandleTutorialCompleted;
+            currentTutorial.OnTutorialCompleted -= HandleTutorialCompleted;
         }
 
         currentTutorial = null;

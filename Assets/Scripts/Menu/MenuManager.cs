@@ -3,13 +3,18 @@ using static GameStateManager;
 
 public class MenuManager : MonoBehaviour
 {
+    [Header("Menu Panels")]
     [SerializeField] private GameObject mainButtonsPanel;
     [SerializeField] private GameObject levelButtonsPanel;
+    [SerializeField] private GameObject tutorialPanel;
+
+    private GameLevel selectedLevel = GameLevel.MenuLevel;
 
     private void Awake()
     {
         mainButtonsPanel.SetActive(true);
         levelButtonsPanel.SetActive(false);
+        tutorialPanel.SetActive(false);
     }
     public void PlayGame()
     {
@@ -22,21 +27,40 @@ public class MenuManager : MonoBehaviour
         levelButtonsPanel.SetActive(false);
         mainButtonsPanel.SetActive(true);
     }
-
-    public void HerbertLevel()
+    public void SelectLevel(int level)
     {
-        GameManager.Instance.StartGame(GameLevel.Herbert);
+        selectedLevel = (GameLevel)level;
+
+        levelButtonsPanel.SetActive(false);
+        tutorialPanel.SetActive(true);
     }
 
-    public void MildredLevel()
+    public void PlayTutorial()
     {
-        GameManager.Instance.StartGame(GameLevel.Mildred);
+        StartSelectedLevel(true);
     }
 
-    public void RaymondLevel()
+    public void SkipTutorial()
     {
-        GameManager.Instance.StartGame(GameLevel.Raymond);
+        StartSelectedLevel(false);
     }
+
+    private void StartSelectedLevel(bool playTutorial)
+    {
+        if (selectedLevel == GameLevel.MenuLevel)
+            return;
+
+        GameManager.Instance.StartGame(selectedLevel, playTutorial);
+    }
+
+    public void CloseTutorialPanel()
+    {
+        tutorialPanel.SetActive(false);
+        levelButtonsPanel.SetActive(true);
+
+        selectedLevel = GameLevel.MenuLevel;
+    }
+
     public void Options()
     {
         Debug.Log("Options not implemented yet");
