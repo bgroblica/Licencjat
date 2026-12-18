@@ -10,6 +10,8 @@ public class StressBar : MonoBehaviour
 
     [SerializeField] private Image fill;
 
+    [SerializeField] private CutsceneBase endingCutscene;
+
     private bool isMaxStress;
 
     private void Awake()
@@ -30,6 +32,7 @@ public class StressBar : MonoBehaviour
         if (currentStress <= 0)
         {
             isMaxStress = true;
+            CutsceneManager.Instance.PlayCutscene(endingCutscene);
         }
     }
     public void AddStress(float stressToAdd)

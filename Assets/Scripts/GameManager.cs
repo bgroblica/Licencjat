@@ -44,9 +44,9 @@ public class GameManager : MonoBehaviour
 
     #region Public Scene Loaders
 
-    public void StartGame(GameLevel level)
+    public void StartGame(GameLevel level, bool playTutorial = true)
     {
-        LoadLevel(level, true);
+        LoadLevel(level, playTutorial);
     }
 
     public void ReturnToMainMenu()
@@ -160,11 +160,9 @@ public class GameManager : MonoBehaviour
             return;
         }
 
-        currentTutorial.OnTutorialCompleted +=
-            HandleTutorialCompleted;
+        currentTutorial.OnTutorialCompleted += HandleTutorialCompleted;
 
-        GameStateManager.Instance.ChangeGameState(
-            GameState.Tutorial);
+        GameStateManager.Instance.ChangeGameState(GameState.Tutorial);
 
         currentTutorial.StartTutorial();
     }
@@ -182,8 +180,7 @@ public class GameManager : MonoBehaviour
     {
         if (currentTutorial != null)
         {
-            currentTutorial.OnTutorialCompleted -=
-                HandleTutorialCompleted;
+            currentTutorial.OnTutorialCompleted -= HandleTutorialCompleted;
         }
 
         currentTutorial = null;

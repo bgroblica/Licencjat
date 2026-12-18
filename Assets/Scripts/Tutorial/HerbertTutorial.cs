@@ -6,6 +6,7 @@ public class HerbertTutorial : TutorialBase
 {
     public enum HerbertStep
     {
+        Cutscene,
         Introduction,
         Movement,
         PickUpDish,
@@ -16,6 +17,7 @@ public class HerbertTutorial : TutorialBase
     }
 
     [Header("References")]
+    [SerializeField] private CutsceneBase tutorialCutscene;
     [SerializeField] private TutorialUI tutorialUI;
     [SerializeField] private PlayerMovement playerMovement;
     [SerializeField] private DishHolder dishHolder;
@@ -79,16 +81,28 @@ public class HerbertTutorial : TutorialBase
         Debug.Log($"Entering tutorial step: {(HerbertStep)step}");
         switch ((HerbertStep)step)
         {
-            case HerbertStep.Introduction:
+            case HerbertStep.Cutscene:
 
                 playerMovement.SetTutorialMovement(false);
                 playerCol.SetTutorialCollision(false);
+
+                SetWaiterMovement(false);
+
                 stressBar.SetActive(false);
+
+                tutorialUI.HideAll();
+
+                CutsceneManager.Instance.OnCutsceneCompleted  += CutsceneEnded;
+
+                CutsceneManager.Instance.PlayCutscene(tutorialCutscene);
+
+                break;
+
+            case HerbertStep.Introduction:
 
                 tutorialUI.ShowMessage(introductionMessage);
                 tutorialUI.ShowNextButton();
 
-                SetWaiterMovement(false);
 
                 tutorialUI.OnNextPressed += NextPressed;
 
@@ -174,6 +188,15 @@ public class HerbertTutorial : TutorialBase
     {
         switch ((HerbertStep)step)
         {
+            case HerbertStep.Cutscene:
+
+                if (CutsceneManager.Instance != null)
+                {
+                    CutsceneManager.Instance.OnCutsceneCompleted -= CutsceneEnded;
+                }
+
+                break;
+
             case HerbertStep.Introduction:
 
                 tutorialUI.OnNextPressed -= NextPressed;
@@ -268,6 +291,21 @@ public class HerbertTutorial : TutorialBase
             string.Format(movementObjective, remainingMeters));
     }
 
+    private void CutsceneEnded(CutsceneBase cutscene)
+    {
+        if (!IsActive)
+            return;
+
+        if (CurrentStep != HerbertStep.Cutscene)
+            return;
+
+        if (cutscene != tutorialCutscene)
+            return;
+
+        GameStateManager.Instance.ChangeGameState(GameState.Tutorial);
+
+        NextStep();
+    }
     private void NextPressed()
     {
         if (IsStepActive(HerbertStep.Introduction) || IsStepActive(HerbertStep.StressBarExplanation) || IsStepActive(HerbertStep.Finished))
